@@ -16,6 +16,7 @@ import {
   RemovalPolicy,
 } from "aws-cdk-lib/core";
 import { Function, Runtime, Code } from "aws-cdk-lib/aws-lambda";
+import { FactName } from "aws-cdk-lib/region-info";
 import {
   ManagedPolicy,
   PermissionsBoundary,
@@ -46,7 +47,7 @@ const SST_STACK_DESCRIPTION =
   "This stack includes resources needed to deploy SST apps into this environment";
 const OUTPUT_VERSION = "Version";
 const OUTPUT_BUCKET = "BucketName";
-const LATEST_VERSION = "7.4";
+const LATEST_VERSION = "7.5";
 const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 
 export const useBootstrap = lazy(async () => {
@@ -202,6 +203,15 @@ async function loadSSTStatus() {
   return { status: "ready", version, bucket };
 }
 
+class BootstrapStack extends Stack {
+  override regionalFact(factName: string, defaultValue?: string): string {
+    // CDK's S3 auto-delete provider looks up its Lambda runtime through this fact.
+    return factName === FactName.LATEST_NODE_RUNTIME
+      ? Runtime.NODEJS_24_X.name
+      : super.regionalFact(factName, defaultValue);
+  }
+}
+
 export async function bootstrapSST(cdkBucket: string) {
   const { region, bootstrap, cdk } = useProject().config;
 
@@ -209,7 +219,7 @@ export async function bootstrapSST(cdkBucket: string) {
   const app = new App();
   const stackName = bootstrap?.stackName || SST_STACK_NAME;
   const stackDescription = bootstrap?.stackDescription || SST_STACK_DESCRIPTION;
-  const stack = new Stack(app, stackName, {
+  const stack = new BootstrapStack(app, stackName, {
     env: {
       region,
     },
@@ -263,9 +273,7 @@ export async function bootstrapSST(cdkBucket: string) {
       path.resolve(__dirname, "support/bootstrap-metadata-function")
     ),
     handler: "index.handler",
-    runtime: region?.startsWith("us-gov-")
-      ? Runtime.NODEJS_22_X
-      : Runtime.NODEJS_22_X,
+    runtime: Runtime.NODEJS_24_X,
     environment: {
       BUCKET_NAME: bucket.bucketName,
     },

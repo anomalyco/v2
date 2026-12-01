@@ -976,7 +976,7 @@ export class Function extends CDKFunction implements SSTConstruct {
             }
           : {
               description,
-              runtime: CDKRuntime.NODEJS_22_X,
+              runtime: CDKRuntime.NODEJS_24_X,
               code: Code.fromAsset(
                 path.resolve(__dirname, "../support/bridge")
               ),

@@ -1,9 +1,28 @@
 import { test, expect } from "vitest";
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 
-import { hasOutput, hasNoOutput, countResources, createApp } from "./helper";
+import {
+  hasOutput,
+  hasNoOutput,
+  countResources,
+  createApp,
+  getResources,
+} from "./helper";
 import * as cdk from "aws-cdk-lib";
 import { App, Stack, Api } from "../../dist/constructs/";
+
+test("custom resource handler uses Node.js 24", async () => {
+  const stack = new Stack(await createApp(), "stack");
+  const {
+    "Fn::GetAtt": [handlerId],
+  } = stack.resolve(stack.customResourceHandler.functionArn);
+
+  expect(getResources(stack, "AWS::Lambda::Function")[handlerId]).toMatchObject(
+    {
+      Properties: { Runtime: "nodejs24.x" },
+    }
+  );
+});
 
 test("scope-Stage", async () => {
   const app = await createApp();
