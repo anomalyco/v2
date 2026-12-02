@@ -135,6 +135,20 @@ test("constructor: liveDev prop defaults to true", async () => {
   });
 });
 
+test("Live Lambda bridge uses Node.js 24 independently of the application runtime", async () => {
+  const stack = new Stack(await createApp({ mode: "dev" }), "stack");
+  const functionName = "live-lambda-test";
+  new Function(stack, "Function", {
+    functionName,
+    handler: "test/constructs/lambda.handler",
+    runtime: "nodejs22.x",
+  });
+  hasResource(stack, "AWS::Lambda::Function", {
+    FunctionName: functionName,
+    Runtime: "nodejs24.x",
+  });
+});
+
 test("constructor: handler is jsx", async () => {
   const stack = new Stack(await createApp(), "stack");
   new Function(stack, "Function", {
